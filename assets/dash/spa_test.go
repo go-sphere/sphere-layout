@@ -37,6 +37,9 @@ func TestDashSPAIsVue3LoginRefreshLogsPage(t *testing.T) {
 }
 
 func TestDashSPAScriptExecutesInBrowserLikeContext(t *testing.T) {
+	if _, err := exec.LookPath("node"); err != nil {
+		t.Skip("node not available")
+	}
 	html := readDashHTML(t)
 	script := lastInlineScript(t, html)
 	if strings.Contains(script, "require(") || strings.Contains(script, "module.exports") {
@@ -61,6 +64,7 @@ globalThis.fetch = async function () {
     body: null
   };
 };
+var mountedCtx = null;
 globalThis.Vue = {
   createApp: function (options) {
     var data = typeof options.data === "function" ? options.data() : {};
@@ -68,11 +72,84 @@ globalThis.Vue = {
     if (typeof options.unmounted === "function") {
       options.unmounted.call(ctx);
     }
-    return { mount: function () { return ctx; } };
+    return {
+      mount: function () {
+        mountedCtx = ctx;
+        return ctx;
+      }
+    };
   }
 };
 `
-	cmd := exec.Command("node", "-e", prelude+"\n"+script)
+	checks := `
+(async function () {
+  if (!mountedCtx) {
+    throw new Error("app did not mount");
+  }
+  var batch = [];
+  for (var i = 1; i <= 2500; i++) {
+    batch.push({ seq: i, level: "info", message: "msg-" + i });
+  }
+  mountedCtx.appendEntries(batch);
+  if (mountedCtx.logs.length !== 2000) {
+    throw new Error("expected logs capped at 2000, got " + mountedCtx.logs.length);
+  }
+  if (mountedCtx.logs[0].seq !== 501 || mountedCtx.logs[1999].seq !== 2500) {
+    throw new Error("unexpected log slice range: " + mountedCtx.logs[0].seq + ".." + mountedCtx.logs[1999].seq);
+  }
+
+  // Test pollLogs continues after 401 refresh and clearTimers clears pollTimer.
+  mountedCtx.session = { accessToken: "old", refreshToken: "ref", expiresAt: Math.floor(Date.now() / 1000) + 3600 };
+  var callCount = 0;
+  globalThis.fetch = async function (url) {
+    callCount++;
+    if (url.indexOf("/api/logs/history") >= 0 && callCount === 1) {
+      return { ok: false, status: 401, json: async function () { return {}; } };
+    }
+    if (url.indexOf("/api/auth/refresh") >= 0) {
+      return { ok: true, status: 200, json: async function () { return { data: { access_token: "new", refresh_token: "ref2", expires_at: Math.floor(Date.now() / 1000) + 3600 } }; } };
+    }
+    return { ok: true, status: 200, json: async function () { return { data: { entries: [] } }; } };
+  };
+  mountedCtx.pollLogs();
+  await new Promise(function (r) { setTimeout(r, 20); });
+  if (!mountedCtx.pollTimer) {
+    throw new Error("pollTimer should be scheduled after 401 refresh");
+  }
+  mountedCtx.clearTimers();
+  if (mountedCtx.pollTimer !== 0) {
+    throw new Error("clearTimers should reset pollTimer");
+  }
+
+  // Test tailLogs schedules reconnect on clean chunk.done EOF while session is active.
+  mountedCtx.session = { accessToken: "tok", refreshToken: "ref", expiresAt: Math.floor(Date.now() / 1000) + 3600 };
+  globalThis.fetch = async function () {
+    return {
+      ok: true,
+      status: 200,
+      body: {
+        getReader: function () {
+          return {
+            read: async function () { return { done: true, value: undefined }; }
+          };
+        }
+      }
+    };
+  };
+  await mountedCtx.tailLogs("s1", 10);
+  if (!mountedCtx.tailTimer) {
+    throw new Error("tailTimer should schedule reconnect on clean EOF");
+  }
+  mountedCtx.clearTimers();
+  if (mountedCtx.tailTimer !== 0) {
+    throw new Error("clearTimers should reset tailTimer");
+  }
+})().catch(function (err) {
+  console.error(err);
+  process.exit(1);
+});
+`
+	cmd := exec.Command("node", "-e", prelude+"\n"+script+"\n"+checks)
 	cmd.Dir = t.TempDir()
 	out, err := cmd.CombinedOutput()
 	if err != nil {

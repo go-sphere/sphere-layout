@@ -96,6 +96,7 @@ func (w *Web) Start(ctx context.Context) error {
 					authRoute.BasePath(),
 					dashv1.EndpointsAuthService[:],
 					dashv1.OperationAuthServiceLoginWithPassword,
+					dashv1.OperationAuthServiceRefreshToken,
 				),
 			),
 			rateLimiter,

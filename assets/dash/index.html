@@ -112,6 +112,8 @@
             session: null,
             logs: [],
             refreshTimer: 0,
+            pollTimer: 0,
+            tailTimer: 0,
             abortTail: null
           };
         },
@@ -128,6 +130,14 @@
             if (this.refreshTimer) {
               clearTimeout(this.refreshTimer);
               this.refreshTimer = 0;
+            }
+            if (this.pollTimer) {
+              clearTimeout(this.pollTimer);
+              this.pollTimer = 0;
+            }
+            if (this.tailTimer) {
+              clearTimeout(this.tailTimer);
+              this.tailTimer = 0;
             }
             if (this.abortTail) {
               this.abortTail.abort();
@@ -248,10 +258,21 @@
               unique.push(item);
             }
             unique.sort(function (a, b) { return a.seq - b.seq; });
+            if (unique.length > 2000) {
+              unique = unique.slice(unique.length - 2000);
+            }
             this.logs = unique;
           },
           startLogs: async function () {
             this.logs = [];
+            if (this.pollTimer) {
+              clearTimeout(this.pollTimer);
+              this.pollTimer = 0;
+            }
+            if (this.tailTimer) {
+              clearTimeout(this.tailTimer);
+              this.tailTimer = 0;
+            }
             if (this.abortTail) {
               this.abortTail.abort();
               this.abortTail = null;
@@ -278,6 +299,10 @@
             var self = this;
             if (!this.session) {
               return;
+            }
+            if (this.tailTimer) {
+              clearTimeout(this.tailTimer);
+              this.tailTimer = 0;
             }
             if (this.abortTail) {
               this.abortTail.abort();
@@ -342,6 +367,14 @@
                   }
                 }
               }
+              if (this.session) {
+                this.tailTimer = setTimeout(function () {
+                  self.tailTimer = 0;
+                  if (self.session) {
+                    self.tailLogs(streamId, fromSeq);
+                  }
+                }, 1000);
+              }
             } catch (err) {
               if (err && err.name === "AbortError") {
                 return;
@@ -354,7 +387,12 @@
             if (!this.session) {
               return;
             }
+            if (this.pollTimer) {
+              clearTimeout(this.pollTimer);
+              this.pollTimer = 0;
+            }
             var poll = async function () {
+              self.pollTimer = 0;
               if (!self.session) {
                 return;
               }
@@ -364,15 +402,18 @@
                 });
                 if (response.status === 401) {
                   await self.refreshNow();
-                  return;
+                } else {
+                  var payload = unwrap(await response.json());
+                  if (!response.ok) {
+                    throw new Error(payload.message || "log history failed");
+                  }
+                  self.appendEntries(payload.entries || []);
                 }
-                var payload = unwrap(await response.json());
-                self.appendEntries(payload.entries || []);
               } catch (err) {
                 self.error = err && err.message ? err.message : String(err);
               }
               if (self.session) {
-                setTimeout(poll, 2000);
+                self.pollTimer = setTimeout(poll, 2000);
               }
             };
             poll();

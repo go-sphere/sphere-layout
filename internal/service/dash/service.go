@@ -4,7 +4,6 @@ import (
 	"github.com/go-sphere/sphere-layout/internal/pkg/dao"
 	"github.com/go-sphere/sphere-layout/internal/pkg/render"
 	"github.com/go-sphere/sphere/cache"
-	"github.com/go-sphere/sphere/cache/memory"
 	"github.com/go-sphere/sphere/log/logbuffer"
 	"github.com/go-sphere/sphere/server/auth/authorizer"
 	"github.com/go-sphere/sphere/server/auth/jwtauth"
@@ -25,7 +24,6 @@ type Service struct {
 	render *render.Render
 
 	cache   cache.ByteCache
-	session cache.ByteCache
 	storage storage.CDNStorage
 	logs    *logbuffer.Buffer
 
@@ -38,7 +36,6 @@ func NewService(db *dao.Dao, cache cache.ByteCache, store storage.CDNStorage, lo
 		db:      db,
 		render:  render.NewRender(db, store, true),
 		cache:   cache,
-		session: memory.NewByteCache(),
 		storage: store,
 		logs:    logs,
 	}

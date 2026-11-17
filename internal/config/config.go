@@ -99,6 +99,12 @@ func NewConfig(path string) (*Config, error) {
 	if config.API.JWT == "" {
 		return nil, fmt.Errorf("api jwt must be non-empty")
 	}
+	if config.Dash.AuthJWT == config.Dash.RefreshJWT {
+		return nil, fmt.Errorf("dash auth_jwt and refresh_jwt must be different")
+	}
+	if config.API.JWT == config.Dash.AuthJWT || config.API.JWT == config.Dash.RefreshJWT {
+		return nil, fmt.Errorf("api jwt must differ from dash auth_jwt and refresh_jwt")
+	}
 	if err := config.Dash.HTTP.Validate(); err != nil {
 		return nil, fmt.Errorf("dash http: %w", err)
 	}

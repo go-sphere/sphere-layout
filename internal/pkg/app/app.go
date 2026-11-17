@@ -13,7 +13,7 @@ func Execute(app func(*config.Config) (*boot.Application, error)) {
 	conf := boot.DefaultConfigParser(config.BuildVersion, config.NewConfig)
 	err := boot.Run(conf, app, boot.WithShutdownTimeout(5*time.Second))
 	if err != nil {
-		fmt.Printf("Boot error: %v", err)
+		fmt.Fprintf(os.Stderr, "Boot error: %v\n", err)
 		os.Exit(1)
 	}
 	fmt.Println("Boot done")

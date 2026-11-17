@@ -27,7 +27,7 @@ type UploadResponse struct {
 
 // @Summary Upload file
 // @Description Upload binary file content using the one-time `key` from the upload authorization URL, then return file key and accessible URL.
-// @Tags shared.v1,file
+// @Tags file
 // @Accept application/octet-stream
 // @Produce json
 // @Param key path string true "One-time upload authorization key"
@@ -42,7 +42,7 @@ func bindUploadRoute() { //
 
 // @Summary Download file
 // @Description Download an uploaded file by file path and return raw binary content.
-// @Tags shared.v1,file
+// @Tags file
 // @Produce application/octet-stream
 // @Param filename path string true "File path (supports subpaths)"
 // @Success 200 {file} file
@@ -58,7 +58,7 @@ var _ = bindDownloadRoute
 
 // @Summary Generate debug upload auth
 // @Description Generate one-time upload authorization for testing and return storage.UploadAuthResult-like data (authorization + file).
-// @Tags shared.v1,file
+// @Tags file
 // @Produce json
 // @Param filename path string true "Original filename used to build upload target"
 // @Success 200 {object} httpz.DataResponse[storage.UploadAuthResult]

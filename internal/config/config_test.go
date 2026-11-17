@@ -41,6 +41,21 @@ func TestNewConfigValidatesRequiredSecrets(t *testing.T) {
 			content: `{"dash":{"auth_jwt":"auth-secret","refresh_jwt":"refresh-secret"}}`,
 			wantErr: "api jwt must be non-empty",
 		},
+		{
+			name:    "identical dash secrets",
+			content: `{"dash":{"auth_jwt":"same-secret","refresh_jwt":"same-secret"},"api":{"jwt":"api-secret"}}`,
+			wantErr: "dash auth_jwt and refresh_jwt must be different",
+		},
+		{
+			name:    "API secret matches dash auth secret",
+			content: `{"dash":{"auth_jwt":"shared-secret","refresh_jwt":"refresh-secret"},"api":{"jwt":"shared-secret"}}`,
+			wantErr: "api jwt must differ from dash auth_jwt and refresh_jwt",
+		},
+		{
+			name:    "API secret matches dash refresh secret",
+			content: `{"dash":{"auth_jwt":"auth-secret","refresh_jwt":"shared-secret"},"api":{"jwt":"shared-secret"}}`,
+			wantErr: "api jwt must differ from dash auth_jwt and refresh_jwt",
+		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

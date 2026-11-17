@@ -24,7 +24,10 @@ service AuthService {
 
 message RegisterWithPasswordRequest {
   string username = 1 [(buf.validate.field).required = true];
-  string password = 2 [(buf.validate.field).string.min_len = 8];
+  string password = 2 [
+    (buf.validate.field).string.min_bytes = 8,
+    (buf.validate.field).string.max_bytes = 72
+  ];
 }
 
 message LoginWithPasswordRequest {

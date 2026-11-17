@@ -7,7 +7,6 @@ services:
       - "8800:8800"
       - "8899:8899"
       - "9900:9900"
-      - "9999:9999"
     # The ./var paths in config.json (database, uploads, logs) resolve against
     # working_dir; mount it so data survives container rebuilds.
     working_dir: /app

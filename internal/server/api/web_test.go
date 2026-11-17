@@ -35,6 +35,20 @@ func TestPasswordAuthenticationFlow(t *testing.T) {
 	if status != http.StatusBadRequest {
 		t.Fatalf("normalized short username status = %d, want %d", status, http.StatusBadRequest)
 	}
+	status, _ = apiJSONRequest(t, http.MethodPost, baseURL+"/api/auth/register", map[string]string{
+		"username": strings.Repeat("世", 22), // 22 runes, 66 UTF-8 bytes > MaxLen(64)
+		"password": password,
+	}, "")
+	if status != http.StatusBadRequest {
+		t.Fatalf("over-64-byte UTF-8 username status = %d, want %d", status, http.StatusBadRequest)
+	}
+	status, _ = apiJSONRequest(t, http.MethodPost, baseURL+"/api/auth/register", map[string]string{
+		"username": "longpassuser",
+		"password": strings.Repeat("a", 73),
+	}, "")
+	if status != http.StatusBadRequest {
+		t.Fatalf("over-72-byte password status = %d, want %d", status, http.StatusBadRequest)
+	}
 
 	status, body := apiJSONRequest(t, http.MethodPost, baseURL+"/api/auth/register", map[string]string{
 		"username": " Alice ",

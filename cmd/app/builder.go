@@ -39,9 +39,11 @@ func newApplication(
 	// Logger starts first and stops last so final shutdown logs are flushed.
 	// Cleaner stops after dash/api/file have drained, avoiding a concurrent DB
 	// close while requests are still in flight.
+	// Initialize runs in its own stage before servers accept traffic.
 	return boot.NewStagedApplication(
 		[]task.Task{stop},
 		[]task.Task{cleaner},
-		[]task.Task{dash, api, file, initialize},
+		[]task.Task{initialize},
+		[]task.Task{dash, api, file},
 	)
 }

@@ -6,7 +6,6 @@ import (
 
 	apiv1 "github.com/go-sphere/sphere-layout/api/api/v1"
 	"github.com/go-sphere/sphere-layout/internal/pkg/auth"
-	"github.com/go-sphere/sphere-layout/internal/pkg/dao"
 	"github.com/go-sphere/sphere-layout/internal/pkg/database/ent"
 	"github.com/go-sphere/sphere-layout/internal/pkg/database/ent/user"
 	"github.com/go-sphere/sphere/utils/secure"
@@ -16,24 +15,21 @@ var _ apiv1.AuthServiceHTTPServer = (*Service)(nil)
 
 func (s *Service) RegisterWithPassword(ctx context.Context, request *apiv1.RegisterWithPasswordRequest) (*apiv1.RegisterWithPasswordResponse, error) {
 	username := auth.NormalizeUsername(request.Username)
-	if length := utf8.RuneCountInString(username); length < 3 || length > 64 {
+	if utf8.RuneCountInString(username) < 3 || len(username) > 64 {
 		return nil, apiv1.AuthError_AUTH_ERROR_INVALID_USERNAME
 	}
 	password, err := secure.CryptPassword(request.Password)
 	if err != nil {
 		return nil, err
 	}
-	registered, err := dao.WithTx[ent.User](ctx, s.db.Client, func(ctx context.Context, client *ent.Client) (*ent.User, error) {
-		created, createErr := client.User.Create().
-			SetUsername(username).
-			SetPassword(password).
-			Save(ctx)
-		if ent.IsConstraintError(createErr) {
+	registered, err := s.db.User.Create().
+		SetUsername(username).
+		SetPassword(password).
+		Save(ctx)
+	if err != nil {
+		if ent.IsConstraintError(err) {
 			return nil, apiv1.AuthError_AUTH_ERROR_USERNAME_TAKEN
 		}
-		return created, createErr
-	})
-	if err != nil {
 		return nil, err
 	}
 	token, err := s.issueUserToken(ctx, registered)

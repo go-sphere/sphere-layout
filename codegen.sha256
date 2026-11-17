@@ -1,13 +1,13 @@
 # module github.com/go-sphere/sphere-layout
 7d81eb6d7b377dd80c0c110033ffa7353178a6edb6b3608dc01fc3a2a4ce21c9  api/api/v1/auth.errors.pb.go
-f1350fbbcbaf825ae41dc3845320aedb6e2e2515a887211a7852c7508fc50465  api/api/v1/auth.pb.go
+54af385b2c0990faf16e4be35f31977af2479490cb61c190c5b771e9372b07af  api/api/v1/auth.pb.go
 c982665a826a66dd6accddf14ca7bb1dd757adbe74c48e5989a334665945d0b1  api/api/v1/auth.sphere.pb.go
 d8a48e25791a57db169c398c1a196d179d9baafec1ff4eeb5d8863e0b4d72de8  api/api/v1/system.pb.go
 7e6c7909889c775c8fcb366c105a3fe4ccdc6be4c2290a4bfb5a02ed28c81c3a  api/api/v1/system.sphere.pb.go
 4aad1f1fdbd1849c3b3faf034e634262884560013ae9f9145ef967615fa9174c  api/api/v1/user.pb.go
 de54bb7ec0fd6c66269ac5008f4271beca90f70265bdb6ab5538f65d631c5cb5  api/api/v1/user.sphere.pb.go
 654f5437d88c7fedc2163c56f82400bc4cbd08bea5d5300307c4363a5d6c8ae6  api/dash/v1/admin.errors.pb.go
-addd03c3123ffd57736c9097b1e8a020ff4b9c5ff7049519e1425d151e61546e  api/dash/v1/admin.pb.go
+a229828d938676a514f17928011f56e9c35f8bcbe7651b0d8752f57a49695391  api/dash/v1/admin.pb.go
 894ebe6851e528f778b51a908688721664e1052322e9cbae56eead4a86ce5222  api/dash/v1/admin.sphere.pb.go
 fe9ec70adcb447329b7ba409c38160e52be6689e6bc97db25569e728bba25352  api/dash/v1/admin_session.errors.pb.go
 e2be29b069ac2b19c9fec4ca7a991cfd2cf726a5ff7643772ab128b434bab712  api/dash/v1/admin_session.pb.go
@@ -15,8 +15,8 @@ b3933e53ddd87eade5892b87da7cf35ced8310f3b892aa70fc63efcedc19a42e  api/dash/v1/ad
 55cf46a5b5b66dfeb36c845f694b2ff87bd6bd97a9c8f8a74dbe54018b6a0e69  api/dash/v1/auth.errors.pb.go
 d9be2b9b59bf9a139cac8f70ca4ef08013e416ba7193716caa63bf6a6e906038  api/dash/v1/auth.pb.go
 1baf1db0a42302bc1db463cf37199f05e132f76a2a16c82a43a52c3c7cb5ff57  api/dash/v1/auth.sphere.pb.go
-2f3e0232b65b68d788b28cd76ad43bd01b008046069e2a9d098cf9f248aa9375  api/dash/v1/keyvaluestore.pb.go
-b512da47ffa5dc7573653d87cc10414978c6ce7e6aec11c4adf5a2e1f16e586c  api/dash/v1/keyvaluestore.sphere.pb.go
+592e32e502549f3f41343101a5a83974ee663ac825f2620a0e16c4b192845915  api/dash/v1/keyvaluestore.pb.go
+5858c432262a19ff50e5d5d229b3535f5dc48b1ce0630b92ae670423646d2745  api/dash/v1/keyvaluestore.sphere.pb.go
 545fdbc4d0e3bcec04157e6d36795ced75a3a13190346095069a05e0c602d0cf  api/dash/v1/log.pb.go
 eb62780e103686544cf31fb5da7fd0d213898b1663be6f74575843acefe31c75  api/dash/v1/log.sphere.pb.go
 b60941c17c61e7c89cbe42d17f5e04abae1f5f0ccdf5b22c3c81d9ed07045ed4  api/dash/v1/system.pb.go

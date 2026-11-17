@@ -7,8 +7,6 @@ managed:
     - file_option: go_package_prefix
       module: buf.build/bufbuild/protovalidate
     - file_option: go_package_prefix
-      module: buf.build/go-sphere/options
-    - file_option: go_package_prefix
       module: buf.build/go-sphere/errors
     - file_option: go_package_prefix
       module: buf.build/go-sphere/binding

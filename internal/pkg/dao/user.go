@@ -9,7 +9,11 @@ import (
 )
 
 func (d *Dao) GetUsers(ctx context.Context, ids []int64) (map[int64]*ent.User, error) {
-	users, err := d.User.Query().Where(user.IDIn(conv.UniqueSorted(ids)...)).All(ctx)
+	unique := conv.UniqueSorted(ids)
+	if len(unique) == 0 {
+		return map[int64]*ent.User{}, nil
+	}
+	users, err := d.User.Query().Where(user.IDIn(unique...)).All(ctx)
 	if err != nil {
 		return nil, err
 	}
