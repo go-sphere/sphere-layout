@@ -121,6 +121,33 @@ func TestPasswordAuthenticationFlow(t *testing.T) {
 	}
 }
 
+func TestGetCurrentUserDeletedReturns401(t *testing.T) {
+	baseURL, db := startAPITestServer(t)
+
+	const password = "correct-horse-battery-staple"
+	status, body := apiJSONRequest(t, http.MethodPost, baseURL+"/api/auth/register", map[string]string{
+		"username": "deleted-user",
+		"password": password,
+	}, "")
+	if status != http.StatusOK {
+		t.Fatalf("register status = %d, want %d, body=%s", status, http.StatusOK, body)
+	}
+	registration := decodePasswordAuth(t, body)
+
+	registered, err := db.User.Query().Where(user.UsernameEQ("deleted-user")).Only(t.Context())
+	if err != nil {
+		t.Fatalf("query registered user: %v", err)
+	}
+	if err := db.User.DeleteOneID(registered.ID).Exec(t.Context()); err != nil {
+		t.Fatalf("delete user: %v", err)
+	}
+
+	status, body = apiJSONRequest(t, http.MethodGet, baseURL+"/api/user/me", nil, registration.Data.Token)
+	if status != http.StatusUnauthorized {
+		t.Fatalf("deleted user me status = %d, want %d, body=%s", status, http.StatusUnauthorized, body)
+	}
+}
+
 func TestPasswordEndpointsAreRateLimitedPerClient(t *testing.T) {
 	baseURL, _ := startAPITestServer(t)
 

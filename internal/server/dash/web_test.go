@@ -15,6 +15,7 @@ import (
 	"net/url"
 	"os"
 	"os/exec"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -136,6 +137,113 @@ func TestWebAuthAndAdminEndpoints(t *testing.T) {
 		}
 		if status, body := doJSONRequest(t, http.MethodPost, baseURL+"/api/cache/reset", map[string]any{}, bearer); status != http.StatusForbidden {
 			t.Errorf("POST /api/cache/reset status = %d, want %d, body=%s", status, http.StatusForbidden, body)
+		}
+		if status, body := doJSONRequest(t, http.MethodPost, baseURL+"/api/upload/token", map[string]any{"filename": "test.txt"}, bearer); status != http.StatusForbidden {
+			t.Errorf("POST /api/upload/token status = %d, want %d, body=%s", status, http.StatusForbidden, body)
+		}
+		// TestService stays on needAuthRoute while StorageService requires PermissionAdmin.
+		if status, body := doJSONRequest(t, http.MethodPost, baseURL+"/api/test/body_path_test", map[string]any{"field_test1": "ok"}, bearer); status != http.StatusOK {
+			t.Errorf("POST /api/test/body_path_test status = %d, want %d, body=%s", status, http.StatusOK, body)
+		}
+		if status, body := doJSONRequest(t, http.MethodPost, baseURL+"/api/upload/token", map[string]any{"filename": "test.txt"}, map[string]string{"Authorization": "Bearer " + root.AccessToken}); status != http.StatusOK {
+			t.Errorf("root POST /api/upload/token status = %d, want %d, body=%s", status, http.StatusOK, body)
+		}
+	})
+
+	t.Run("updating self preserves existing roles while updating another admin changes roles", func(t *testing.T) {
+		baseURL, cleanup := setupTestWeb(t)
+		defer cleanup()
+
+		root := loginTokens(t, baseURL, testAdminUsername, testAdminPassword)
+		rootBearer := map[string]string{"Authorization": "Bearer " + root.AccessToken}
+
+		createAdmin := func(username, password string, roles []string) int64 {
+			t.Helper()
+			status, body := doJSONRequest(t, http.MethodPost, baseURL+"/api/admin/create", map[string]any{
+				"admin": map[string]any{"username": username, "password": password, "roles": roles},
+			}, rootBearer)
+			if status != http.StatusOK {
+				t.Fatalf("create %s status = %d, body=%s", username, status, body)
+			}
+			var created struct {
+				Data struct {
+					Admin struct {
+						ID int64 `json:"id"`
+					} `json:"admin"`
+				} `json:"data"`
+			}
+			if err := json.Unmarshal([]byte(body), &created); err != nil || created.Data.Admin.ID == 0 {
+				t.Fatalf("parse created admin: %v, body=%s", err, body)
+			}
+			return created.Data.Admin.ID
+		}
+
+		editorID := createAdmin("editor", "Editor#123", []string{servicedash.PermissionAdmin})
+		otherID := createAdmin("other", "Other#123", []string{})
+
+		editor := loginTokens(t, baseURL, "editor", "Editor#123")
+		editorBearer := map[string]string{"Authorization": "Bearer " + editor.AccessToken}
+
+		for _, attemptedRoles := range [][]string{{servicedash.PermissionAll}, {}} {
+			status, body := doJSONRequest(t, http.MethodPost, baseURL+"/api/admin/update", map[string]any{
+				"admin": map[string]any{
+					"id":       editorID,
+					"username": "editor",
+					"nickname": "Updated Editor",
+					"roles":    attemptedRoles,
+				},
+			}, editorBearer)
+			if status != http.StatusOK {
+				t.Fatalf("self update status = %d, body=%s", status, body)
+			}
+			var updated struct {
+				Data struct {
+					Admin struct {
+						Nickname string   `json:"nickname"`
+						Roles    []string `json:"roles"`
+					} `json:"admin"`
+				} `json:"data"`
+			}
+			if err := json.Unmarshal([]byte(body), &updated); err != nil {
+				t.Fatalf("parse self update response: %v, body=%s", err, body)
+			}
+			if updated.Data.Admin.Nickname != "Updated Editor" {
+				t.Fatalf("self update nickname = %q, want %q", updated.Data.Admin.Nickname, "Updated Editor")
+			}
+			if !slices.Equal(updated.Data.Admin.Roles, []string{servicedash.PermissionAdmin}) {
+				t.Fatalf("self update changed roles to %v (attempted %v), want [%s]", updated.Data.Admin.Roles, attemptedRoles, servicedash.PermissionAdmin)
+			}
+		}
+
+		// Updating another admin's roles succeeds and takes effect on subsequent login.
+		status, body := doJSONRequest(t, http.MethodPost, baseURL+"/api/admin/update", map[string]any{
+			"admin": map[string]any{
+				"id":       otherID,
+				"username": "other",
+				"roles":    []string{servicedash.PermissionAdmin},
+			},
+		}, rootBearer)
+		if status != http.StatusOK {
+			t.Fatalf("update other admin status = %d, body=%s", status, body)
+		}
+		var updatedOther struct {
+			Data struct {
+				Admin struct {
+					Roles []string `json:"roles"`
+				} `json:"admin"`
+			} `json:"data"`
+		}
+		if err := json.Unmarshal([]byte(body), &updatedOther); err != nil {
+			t.Fatalf("parse update other response: %v, body=%s", err, body)
+		}
+		if !slices.Equal(updatedOther.Data.Admin.Roles, []string{servicedash.PermissionAdmin}) {
+			t.Fatalf("other admin roles = %v, want [%s]", updatedOther.Data.Admin.Roles, servicedash.PermissionAdmin)
+		}
+		otherTokens := loginTokens(t, baseURL, "other", "Other#123")
+		if status, body := doJSONRequest(t, http.MethodGet, baseURL+"/api/admin/list", nil, map[string]string{
+			"Authorization": "Bearer " + otherTokens.AccessToken,
+		}); status != http.StatusOK {
+			t.Fatalf("promoted admin list status = %d, want 200, body=%s", status, body)
 		}
 	})
 
@@ -377,12 +485,12 @@ func TestWebLogoutClearsAuthCookie(t *testing.T) {
 	}
 
 	// Logout revokes the refresh session as well, so the token handed in above
-	// cannot mint another access token (403 ADMIN_SESSION_ERROR_REVOKED).
+	// cannot mint another access token (401 ADMIN_SESSION_ERROR_REVOKED).
 	status, _, body = doJSONRequestWithClient(t, client, http.MethodPost, baseURL+"/api/auth/refresh", map[string]string{
 		"refresh_token": tokens.RefreshToken,
 	}, nil)
-	if status != http.StatusForbidden {
-		t.Fatalf("refresh after logout status = %d, want 403, body=%s", status, body)
+	if status != http.StatusUnauthorized {
+		t.Fatalf("refresh after logout status = %d, want 401, body=%s", status, body)
 	}
 
 	// No refresh token at all: the cookie still has to go.
@@ -995,8 +1103,8 @@ func TestWebValidationPaginationRateLimitAndExpiredSession(t *testing.T) {
 		status, body := doJSONRequest(t, http.MethodPost, baseURL+"/api/auth/refresh", map[string]string{
 			"refresh_token": tokens.RefreshToken,
 		}, nil)
-		if status != http.StatusForbidden {
-			t.Fatalf("expired refresh status = %d, want 403, body=%s", status, body)
+		if status != http.StatusUnauthorized {
+			t.Fatalf("expired refresh status = %d, want 401, body=%s", status, body)
 		}
 
 		reloaded, err := db.AdminSession.Get(t.Context(), sess.ID)

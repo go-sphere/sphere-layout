@@ -3,7 +3,9 @@ package api
 import (
 	"context"
 
+	"github.com/go-sphere/httpx"
 	apiv1 "github.com/go-sphere/sphere-layout/api/api/v1"
+	"github.com/go-sphere/sphere-layout/internal/pkg/database/ent"
 )
 
 var _ apiv1.UserServiceHTTPServer = (*Service)(nil)
@@ -14,6 +16,9 @@ func (s *Service) GetCurrentUser(ctx context.Context, request *apiv1.GetCurrentU
 		return nil, err
 	}
 	me, err := s.db.User.Get(ctx, id)
+	if ent.IsNotFound(err) {
+		return nil, httpx.NewUnauthorizedError("user not found")
+	}
 	if err != nil {
 		return nil, err
 	}
