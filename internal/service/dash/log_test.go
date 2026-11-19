@@ -3,6 +3,7 @@ package dash
 import (
 	"context"
 	"errors"
+	"strings"
 	"testing"
 
 	dashv1 "github.com/go-sphere/sphere-layout/api/dash/v1"
@@ -139,7 +140,7 @@ func TestInvalidLogLevel(t *testing.T) {
 	}
 }
 
-func TestLogAttrsThatCannotEncodeBecomeDiagnostic(t *testing.T) {
+func TestLogAttrsThatCannotEncodeKeepTheirText(t *testing.T) {
 	logs := logbuffer.New(1)
 	logs.Log(t.Context(), log.LevelInfo, "entry", log.Any("channel", make(chan int)))
 	service := &Service{logs: logs}
@@ -149,8 +150,8 @@ func TestLogAttrsThatCannotEncodeBecomeDiagnostic(t *testing.T) {
 		t.Fatalf("History: %v", err)
 	}
 	attrs := response.Entries[0].Attrs.AsMap()
-	message, ok := attrs["attr_error"].(string)
-	if !ok || message == "" {
-		t.Fatalf("Attrs = %#v, want attr_error diagnostic", attrs)
+	text, ok := attrs["channel"].(string)
+	if !ok || !strings.HasPrefix(text, "0x") {
+		t.Fatalf("Attrs = %#v, want the channel kept as its text", attrs)
 	}
 }
