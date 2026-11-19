@@ -175,12 +175,36 @@ func TestPasswordEndpointsAreRateLimitedPerClient(t *testing.T) {
 func TestOversizedBodyIsRejectedWith413(t *testing.T) {
 	baseURL, _ := startAPITestServer(t)
 
-	status, body := apiJSONRequest(t, http.MethodPost, baseURL+"/api/auth/register", map[string]string{
+	payload, err := json.Marshal(map[string]string{
 		"username": strings.Repeat("a", int(httpsrv.DefaultMaxBodyBytes)),
 		"password": "y",
-	}, "")
-	if status != http.StatusRequestEntityTooLarge {
-		t.Fatalf("status = %d, want %d, body=%s", status, http.StatusRequestEntityTooLarge, body)
+	})
+	if err != nil {
+		t.Fatalf("marshal request: %v", err)
+	}
+	request, err := http.NewRequest(http.MethodPost, baseURL+"/api/auth/register", bytes.NewReader(payload))
+	if err != nil {
+		t.Fatalf("create request: %v", err)
+	}
+	request.Header.Set("Content-Type", "application/json")
+	// The server answers 413 from the declared Content-Length without reading
+	// the body, then closes the connection. Waiting for that answer
+	// (Expect: 100-continue) keeps the client from streaming a body the server
+	// will not read, which would race the close and fail as a connection reset.
+	request.Header.Set("Expect", "100-continue")
+	transport := &http.Transport{ExpectContinueTimeout: time.Second}
+	defer transport.CloseIdleConnections()
+	response, err := (&http.Client{Timeout: 3 * time.Second, Transport: transport}).Do(request)
+	if err != nil {
+		t.Fatalf("execute request: %v", err)
+	}
+	defer func() { _ = response.Body.Close() }()
+	raw, err := io.ReadAll(response.Body)
+	if err != nil {
+		t.Fatalf("read response: %v", err)
+	}
+	if response.StatusCode != http.StatusRequestEntityTooLarge {
+		t.Fatalf("status = %d, want %d, body=%s", response.StatusCode, http.StatusRequestEntityTooLarge, raw)
 	}
 }
 
