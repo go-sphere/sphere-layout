@@ -162,3 +162,18 @@ func TestNewConfigRejectsInvalidTrustedProxy(t *testing.T) {
 		t.Fatalf("NewConfig() error = %v, want an api http trusted_proxies error", err)
 	}
 }
+
+func TestNewConfigValidatesOps(t *testing.T) {
+	const base = `"dash":{"auth_jwt":"auth-secret","refresh_jwt":"refresh-secret"},"api":{"jwt":"api-secret"}`
+	config, err := NewConfig(writeConfig(t, `{`+base+`,"ops":{"address":"127.0.0.1:8900","drain_seconds":3}}`))
+	if err != nil {
+		t.Fatalf("NewConfig() error = %v", err)
+	}
+	if config.Ops.Address != "127.0.0.1:8900" || config.Ops.DrainSeconds != 3 {
+		t.Errorf("Ops = %+v", config.Ops)
+	}
+	_, err = NewConfig(writeConfig(t, `{`+base+`,"ops":{"drain_seconds":60}}`))
+	if err == nil || !strings.Contains(err.Error(), "ops: drain_seconds") {
+		t.Fatalf("NewConfig() error = %v, want an ops drain_seconds error", err)
+	}
+}

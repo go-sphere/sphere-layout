@@ -9,6 +9,7 @@ import (
 	dashv1 "github.com/go-sphere/sphere-layout/api/dash/v1"
 	sharedv1 "github.com/go-sphere/sphere-layout/api/shared/v1"
 	"github.com/go-sphere/sphere-layout/internal/pkg/httpsrv"
+	"github.com/go-sphere/sphere-layout/internal/server/ops"
 	"github.com/go-sphere/sphere-layout/internal/service/dash"
 	"github.com/go-sphere/sphere-layout/internal/service/shared"
 	"github.com/go-sphere/sphere/log"
@@ -29,11 +30,13 @@ type Web struct {
 	sharedSvc *shared.Service
 }
 
-func NewWebServer(conf Config, storage storage.CDNStorage, service *dash.Service, logger log.Backend) *Web {
+func NewWebServer(conf Config, storage storage.CDNStorage, service *dash.Service, logger log.Backend, probe *ops.Probe) *Web {
+	engine := httpsrv.NewServer("dash", conf.HTTP.Address, logger, conf.HTTP.Options)
+	probe.Track(engine.IsRunning)
 	return &Web{
 		config:    conf,
 		acl:       acl.NewACL(),
-		engine:    httpsrv.NewServer("dash", conf.HTTP.Address, logger, conf.HTTP.Options),
+		engine:    engine,
 		service:   service,
 		sharedSvc: shared.NewService(storage, "dash"),
 	}

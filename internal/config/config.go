@@ -12,6 +12,7 @@ import (
 	"github.com/go-sphere/sphere-layout/internal/server/dash"
 	"github.com/go-sphere/sphere-layout/internal/server/docs"
 	fileweb "github.com/go-sphere/sphere-layout/internal/server/file"
+	"github.com/go-sphere/sphere-layout/internal/server/ops"
 	"github.com/go-sphere/sphere/log/zapx"
 	spherefile "github.com/go-sphere/sphere/server/service/file"
 	"github.com/go-sphere/sphere/utils/secure"
@@ -27,6 +28,7 @@ type Config struct {
 	File     fileweb.Config                    `json:"file" yaml:"file"`
 	Local    spherefile.LocalFileServiceConfig `json:"local" yaml:"local"`
 	Docs     docs.Config                       `json:"docs" yaml:"docs"`
+	Ops      ops.Config                        `json:"ops" yaml:"ops"`
 }
 
 func NewEmptyConfig() *Config {
@@ -113,6 +115,9 @@ func NewConfig(path string) (*Config, error) {
 	}
 	if err := config.File.Validate(); err != nil {
 		return nil, fmt.Errorf("file: %w", err)
+	}
+	if err := config.Ops.Validate(); err != nil {
+		return nil, fmt.Errorf("ops: %w", err)
 	}
 	return config, nil
 }

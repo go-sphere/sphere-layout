@@ -16,6 +16,7 @@ import (
 	api2 "github.com/go-sphere/sphere-layout/internal/server/api"
 	dash2 "github.com/go-sphere/sphere-layout/internal/server/dash"
 	file2 "github.com/go-sphere/sphere-layout/internal/server/file"
+	"github.com/go-sphere/sphere-layout/internal/server/ops"
 	"github.com/go-sphere/sphere-layout/internal/service/api"
 	"github.com/go-sphere/sphere-layout/internal/service/dash"
 	"github.com/go-sphere/sphere/cache/memory"
@@ -27,7 +28,7 @@ import (
 
 // Injectors from wire.go:
 
-func buildApplication(conf *config.Config, logger log.Backend, stop *task.Func) (*boot.Application, error) {
+func buildApplication(conf *config.Config, logger log.Backend, stop *task.Func, probe *ops.Probe) (*boot.Application, error) {
 	dashConfig := conf.Dash
 	localFileServiceConfig := conf.Local
 	fileServer, err := file.NewLocalFileService(localFileServiceConfig)
@@ -43,17 +44,19 @@ func buildApplication(conf *config.Config, logger log.Backend, stop *task.Func) 
 	v := memory.NewByteCache()
 	buffer := logging.Buffer(logger)
 	service := dash.NewService(daoDao, v, fileServer, buffer)
-	web := dash2.NewWebServer(dashConfig, fileServer, service, logger)
+	web := dash2.NewWebServer(dashConfig, fileServer, service, logger, probe)
 	apiConfig := conf.API
 	apiService := api.NewService(daoDao, v, fileServer)
-	apiWeb := api2.NewWebServer(apiConfig, fileServer, apiService, logger)
+	apiWeb := api2.NewWebServer(apiConfig, fileServer, apiService, logger, probe)
 	fileConfig := conf.File
-	fileWeb, err := file2.NewWebServer(fileConfig, fileServer, logger)
+	fileWeb, err := file2.NewWebServer(fileConfig, fileServer, logger, probe)
 	if err != nil {
 		return nil, err
 	}
+	opsConfig := conf.Ops
+	opsWeb := ops.NewWebServer(opsConfig, probe)
 	dashInitialize := dashinit.NewDashInitialize(daoDao, dashConfig)
 	connectCleaner := conncleaner.NewConnectCleaner(daoDao, v)
-	application := newApplication(stop, web, apiWeb, fileWeb, dashInitialize, connectCleaner)
+	application := newApplication(stop, web, apiWeb, fileWeb, opsWeb, dashInitialize, connectCleaner)
 	return application, nil
 }

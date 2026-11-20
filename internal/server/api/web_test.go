@@ -227,7 +227,7 @@ func startAPITestServer(t *testing.T) (string, *ent.Client) {
 		HTTP: HTTPConfig{
 			Address: addr,
 		},
-	}, store, service, nil)
+	}, store, service, nil, nil)
 
 	startErr := make(chan error, 1)
 	go func() {

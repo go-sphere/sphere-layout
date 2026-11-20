@@ -8,7 +8,9 @@ import (
 	// minimal or scratch containers without system tzdata.
 	// _ "time/tzdata"
 
+	"github.com/go-sphere/sphere-layout/internal/config"
 	"github.com/go-sphere/sphere-layout/internal/pkg/app"
+	"github.com/go-sphere/sphere-layout/internal/server/ops"
 	"github.com/go-sphere/sphere/core/boot"
 	"github.com/go-sphere/sphere/utils/idgenerator"
 )
@@ -30,5 +32,10 @@ func main() {
 		fmt.Fprintf(os.Stderr, "Boot error: init id generator: %v\n", err)
 		os.Exit(1)
 	}
-	app.Execute(NewApplication)
+	// On a shutdown request /readyz turns 503 before the servers stop; see
+	// ops.drain_seconds. Without an ops address the hook has nothing to wait for.
+	probe := ops.NewProbe()
+	app.Execute(func(conf *config.Config) (*boot.Application, error) {
+		return NewApplication(conf, probe)
+	}, boot.AddBeforeStop(probe.BeginShutdown))
 }

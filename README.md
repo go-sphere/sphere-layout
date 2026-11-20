@@ -158,6 +158,23 @@ and a negative value disables the limit.
   sets the header: a client that reaches the server directly otherwise chooses
   the ID that appears in the logs.
 
+## Readiness Probe
+
+Optional, and off by default. Setting `ops.address` in `config.json` (for
+example `"ops": {"address": "127.0.0.1:8900", "drain_seconds": 3}`) starts a
+separate listener that serves two probes and nothing else:
+
+- `GET /healthz` answers 200 while the process serves HTTP.
+- `GET /readyz` answers 200 only while the dash, api and file servers are all
+  listening and no shutdown has been requested, and 503 otherwise.
+
+On SIGTERM `/readyz` turns 503 first. The servers then keep serving for
+`ops.drain_seconds` (0 to 4, default 0) before they stop, so a load balancer
+that polls the probe can take the instance out of rotation. The wait runs
+inside the 5-second shutdown window of `internal/pkg/app`, which is why it is
+capped. Keep the address off the public network: the probes are unauthenticated.
+Readiness reports the listeners only; it does not check the database.
+
 ## Upgrade Notes
 
 Changes in the sphere v0.0.7 sync:
@@ -183,6 +200,10 @@ Changes in the sphere v0.0.7 sync:
 
 Template changes after the stdx migration:
 
+- Optional readiness probe: see Readiness Probe. `NewWebServer` of the dash,
+  api and file servers takes a trailing `*ops.Probe` (nil is accepted),
+  `NewApplication` takes the probe, and `app.Execute` accepts extra
+  `boot.Option` values. Without `ops.address` nothing new listens.
 - `httpsrv.NewServer` registers sphere's standard engine middleware with
   `stack.Apply` (`server/middleware/stack`): request ID, access log, panic
   recovery, in that order. Every response now carries `X-Request-ID`, and

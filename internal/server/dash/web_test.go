@@ -736,7 +736,7 @@ func setupTestWeb(t *testing.T) (string, func()) {
 		HTTP: HTTPConfig{
 			Address: addr,
 		},
-	}, testStorage, service, logs)
+	}, testStorage, service, logs, nil)
 
 	startErr := make(chan error, 1)
 	go func() {
@@ -1073,7 +1073,7 @@ func TestWebValidationPaginationRateLimitAndExpiredSession(t *testing.T) {
 			AuthJWT:    "test-auth-jwt-secret",
 			RefreshJWT: "test-refresh-jwt-secret",
 			HTTP:       HTTPConfig{Address: addr},
-		}, testStorage, service, logs)
+		}, testStorage, service, logs, nil)
 
 		startErr := make(chan error, 1)
 		go func() { startErr <- web.Start(t.Context()) }()
