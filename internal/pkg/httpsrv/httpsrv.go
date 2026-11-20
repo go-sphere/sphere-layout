@@ -4,7 +4,8 @@ import (
 	"github.com/go-sphere/httpx"
 	"github.com/go-sphere/sphere/log"
 	"github.com/go-sphere/sphere/server/middleware/cors"
-	"github.com/go-sphere/sphere/server/middleware/logger"
+	"github.com/go-sphere/sphere/server/middleware/requestid"
+	"github.com/go-sphere/sphere/server/middleware/stack"
 )
 
 // NewServer initializes and returns a new HTTP server engine configured with the specified address and middlewares.
@@ -14,6 +15,12 @@ import (
 // opts sets the timeouts, request body cap and trusted proxies; see Options.
 // NewServer panics on an invalid trusted proxy, which Options.Validate reports.
 //
+// The engine-level middleware is sphere's standard stack (request ID, access
+// log, panic recovery, in that order; see server/middleware/stack), so every
+// response carries X-Request-ID and the log entries carry request_id. The ID
+// is generated per request unless Options.TrustRequestID keeps a well-formed
+// one sent by the caller.
+//
 // The engine is the stdx adapter over plain net/http: it owns the
 // *http.Server and implements httpx.TestRequester directly, so no wrapper is
 // needed for in-process tests or for Stop. Engine.Stop drains with Shutdown
@@ -21,18 +28,23 @@ import (
 // sequence httpz.StopServer performs).
 func NewServer(name, addr string, backend log.Backend, opts Options) httpx.Engine {
 	engine, _ := newEngine(addr, opts)
+	// Without a log backend the stack writes no access log and reports panics
+	// to stdio without a stack trace; a panicking handler still answers 500
+	// instead of dropping the connection.
+	stackOpts := []stack.Option{stack.WithoutRecoveryStack()}
 	if backend != nil {
 		lg := log.NewLogger(backend.With(log.WithAttrs(map[string]any{"module": name}), log.DisableCaller()))
-		// Engine scope rather than a group's: engine middleware also covers the
-		// paths no route matched, and the access log and panic recovery must
-		// cover 404s too.
-		engine.Use(logger.Log(lg), logger.RecoveryLog(lg, true))
-	} else {
-		// Without a log backend a panicking handler still has to produce a
-		// response: net/http would otherwise drop the connection instead of
-		// answering 500, which is what the gin.Recovery() this replaced did.
-		// Stdio is the closest equivalent of gin's default writer.
-		engine.Use(logger.RecoveryLog(log.NewLogger(log.NewStdioBackend()), false))
+		stackOpts = []stack.Option{stack.WithLogger(lg)}
+	}
+	if !opts.TrustRequestID {
+		stackOpts = append(stackOpts, stack.WithRequestID(requestid.WithAlwaysGenerate()))
+	}
+	// Engine scope rather than a group's: engine middleware also covers the
+	// paths no route matched, and the access log and panic recovery must
+	// cover 404s too.
+	if err := stack.Apply(engine, stackOpts...); err != nil {
+		// Only creating metric instruments can fail, and none are enabled here.
+		panic(err)
 	}
 	return engine
 }
