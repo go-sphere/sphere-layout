@@ -3,7 +3,7 @@ package service
 import (
 	"github.com/go-sphere/sphere-layout/internal/service/api"
 	"github.com/go-sphere/sphere-layout/internal/service/dash"
-	"github.com/google/wire"
+	wire "github.com/wireinject/silk"
 )
 
 var ProviderSet = wire.NewSet(

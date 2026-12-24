@@ -9,7 +9,7 @@ import (
 	"github.com/go-sphere/sphere/core/boot"
 	"github.com/go-sphere/sphere/core/task"
 	"github.com/go-sphere/sphere/log"
-	"github.com/google/wire"
+	wire "github.com/wireinject/silk"
 )
 
 func buildApplication(conf *config.Config, logger log.Backend, stop *task.Func, probe *ops.Probe) (*boot.Application, error) {

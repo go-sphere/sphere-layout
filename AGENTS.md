@@ -3,9 +3,9 @@
 ## Layout Profile
 
 This is the standard Sphere layout. It combines Protobuf/Buf, generated HTTP
-handlers, Ent, Wire, Swagger, a dashboard API, local file storage, and a minimal
-username/password application login. It intentionally has no Telegram or
-WeChat dependency.
+handlers, Ent, Silk (a lightweight alternative to Wire), Swagger, a dashboard
+API, local file storage, and a minimal username/password application login. It
+intentionally has no Telegram or WeChat dependency.
 
 ## Ownership Rules
 
@@ -26,7 +26,7 @@ protocol, including legacy-project adoption and conflict handling.
 
 Use the Makefile as the workflow contract:
 
-- `make gen/all` regenerates Ent, Proto, Swagger, Wire, and mapping outputs.
+- `make gen/all` regenerates Ent, Proto, Swagger, Silk (`wire_gen.go`), and mapping outputs.
 - `make test` runs the Go tests.
 - `make lint` runs non-mutating Go and Buf checks.
 - `make check` verifies dependency, formatting, lint, and test state.
