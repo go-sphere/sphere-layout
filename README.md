@@ -227,6 +227,9 @@ Changes in the sphere v0.0.7 sync:
 
 Template changes after the stdx migration:
 
+- `make gen/dts` and `make build/assets` expect the layout of `sphere-dashboard`
+  in `DASH_DIR`; see Dashboard Frontend. For another frontend, change those two
+  targets. `GO_TAGS=embed_dash` embeds the built dashboard.
 - Optional readiness probe: see Readiness Probe. `NewWebServer` of the dash,
   api and file servers takes a trailing `*ops.Probe` (nil is accepted),
   `NewApplication` takes the probe, and `app.Execute` accepts extra
@@ -286,6 +289,21 @@ exits if the zone cannot be loaded. Newer sphere releases no longer set it from
 a package `init()`, so a project that keeps an older `main.go` runs in the host
 timezone after upgrading sphere. Merge `cmd/app/main.go` (it is `mixed`), then
 pass another IANA zone or delete the call to keep the host default.
+
+## Dashboard Frontend
+
+[sphere-dashboard](https://github.com/go-sphere/sphere-dashboard) is the frontend
+for the `dash.v1` API. Clone it beside this project as `../sphere-dashboard`, or
+set `DASH_DIR`:
+
+```shell
+make gen/dts                      # regenerate its API client from the proto files
+make build/assets                 # build it and copy it into assets/dash/dashboard/dist
+make build GO_TAGS=embed_dash     # embed it in the binary, served at /dash/
+```
+
+Without the tag the binary serves the single page in `assets/dash/index.html`. `make deploy` embeds the dashboard when it has been built, and
+`make build/docker` takes `GO_TAGS` as well.
 
 ## Replaceable Defaults
 
