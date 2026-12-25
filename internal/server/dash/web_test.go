@@ -17,6 +17,7 @@ import (
 	"os/exec"
 	"slices"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -580,9 +581,11 @@ func TestWebLoginRefreshAndLogsTwice(t *testing.T) {
 // and streaming needs httpx.Streamer (net/http flushing on stdx, where the
 // engine itself owns the ResponseWriter). It also pins the lazy-commit
 // contract: the subscription's first frame is what commits the response, so a
-// client sees a 200 text/event-stream and then live entries.
+// client sees a 200 text/event-stream and then live entries. An open tail must
+// not hold up a shutdown either.
 func TestWebLogTailStreamsOverSSE(t *testing.T) {
 	baseURL, cleanup := setupTestWeb(t)
+	cleanup = sync.OnceFunc(cleanup)
 	defer cleanup()
 
 	status, body := doJSONRequest(t, http.MethodPost, baseURL+"/api/auth/login", map[string]string{
@@ -658,6 +661,11 @@ func TestWebLogTailStreamsOverSSE(t *testing.T) {
 				t.Fatal("stream closed before the live entry arrived")
 			}
 			if strings.Contains(frame, "/api/logs/history") {
+				start := time.Now()
+				cleanup()
+				if elapsed := time.Since(start); elapsed > 2*time.Second {
+					t.Fatalf("stopping took %s: it waited for the open stream", elapsed)
+				}
 				return
 			}
 		case <-deadline:
