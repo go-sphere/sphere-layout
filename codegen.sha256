@@ -6,6 +6,9 @@ d8a48e25791a57db169c398c1a196d179d9baafec1ff4eeb5d8863e0b4d72de8  api/api/v1/sys
 bc8d36b9abf9a88dd83c11ce7c9622defbce618c57fb9225b8bb59fdf42eb41a  api/api/v1/system.sphere.pb.go
 4aad1f1fdbd1849c3b3faf034e634262884560013ae9f9145ef967615fa9174c  api/api/v1/user.pb.go
 a64cbaca566d1b1969c752b302f2773f7ed56d054d09e54a63bb595a8a413197  api/api/v1/user.sphere.pb.go
+2c0e3ff403cb77e168b208a064bc6bc5fd4baf7e914895afe0dc9301f4e1b678  api/dash/v1/account.errors.pb.go
+0a2b7c6f2da5cf7c62feb7fa6b2da901e623bce51078e68102ad16701f34ef92  api/dash/v1/account.pb.go
+75c5bd7327a6532586ab2bd62efc40222fc024688aaf906fff3fd427e8283c7c  api/dash/v1/account.sphere.pb.go
 ab56929f05c14f9bd2738eff84b45d6a81e4423a0d5d82f951e78694fe6d907d  api/dash/v1/admin.errors.pb.go
 a229828d938676a514f17928011f56e9c35f8bcbe7651b0d8752f57a49695391  api/dash/v1/admin.pb.go
 4ba561e99715f91b714023308c457645477ed3091f43b1e91e8741e2dc9cbd9d  api/dash/v1/admin.sphere.pb.go
