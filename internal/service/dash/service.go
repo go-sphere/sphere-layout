@@ -1,12 +1,15 @@
 package dash
 
 import (
+	"slices"
+
 	"github.com/go-sphere/sphere-layout/internal/pkg/dao"
 	"github.com/go-sphere/sphere-layout/internal/pkg/render"
 	"github.com/go-sphere/sphere/cache"
 	"github.com/go-sphere/sphere/log/logbuffer"
 	"github.com/go-sphere/sphere/server/auth/authorizer"
 	"github.com/go-sphere/sphere/server/auth/jwtauth"
+	"github.com/go-sphere/sphere/server/middleware/auth"
 	"github.com/go-sphere/sphere/storage"
 )
 
@@ -29,6 +32,7 @@ type Service struct {
 
 	authorizer    TokenAuthorizer
 	authRefresher TokenAuthorizer
+	access        auth.AccessControl
 }
 
 func NewService(db *dao.Dao, cache cache.ByteCache, store storage.CDNStorage, logs *logbuffer.Buffer) *Service {
@@ -41,7 +45,25 @@ func NewService(db *dao.Dao, cache cache.ByteCache, store storage.CDNStorage, lo
 	}
 }
 
-func (s *Service) Init(authorizer TokenAuthorizer, authRefresher TokenAuthorizer) {
+// Init sets what the server builds at startup. access is the ACL that guards
+// the routes; logging in and refreshing report the permissions it grants.
+func (s *Service) Init(authorizer TokenAuthorizer, authRefresher TokenAuthorizer, access auth.AccessControl) {
 	s.authorizer = authorizer
 	s.authRefresher = authRefresher
+	s.access = access
+}
+
+// Permissions lists every permission a route can require. A new one belongs
+// here, or clients never learn that a user has it.
+func Permissions() []string {
+	return []string{PermissionAdmin}
+}
+
+// permissionsOf returns the permissions that any of roles grants.
+func (s *Service) permissionsOf(roles []string) []string {
+	return slices.DeleteFunc(Permissions(), func(permission string) bool {
+		return !slices.ContainsFunc(roles, func(role string) bool {
+			return s.access.IsAllowed(role, permission)
+		})
+	})
 }

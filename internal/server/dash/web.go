@@ -81,16 +81,15 @@ func (w *Web) Start(ctx context.Context) error {
 	// /dash serves dash.http.static when that directory exists, otherwise the
 	// embedded assets/dash page. Reverse proxies can still front a separate UI
 	// and use dash.http.cors for cross-origin API access.
-	w.RegisterDashStatic(w.engine.Group("/dash"))
+	w.RegisterDashStatic(w.engine.Group("/dash", cacheStatic))
 
 	api := w.engine.Group("/")
 	// Middleware on a group reaches the routes registered under it; the
 	// engine-wide layers (access log, recovery, CORS) live in httpsrv, where
 	// engine scope is what makes them cover unmatched paths as well.
 	needAuthRoute := api.Group("/", authMiddleware)
-	w.service.Init(jwtAuthorizer, jwtRefresher)
-
 	initDefaultRolesACL(w.acl)
+	w.service.Init(jwtAuthorizer, jwtRefresher, w.acl)
 
 	sharedv1.RegisterTestServiceHTTPServer(needAuthRoute, w.sharedSvc)
 
@@ -135,11 +134,9 @@ func (w *Web) withPermission(resource string) httpx.Middleware {
 }
 
 func initDefaultRolesACL(acl *acl.ACL) {
-	roles := []string{
-		dash.PermissionAdmin,
-	}
-	for _, r := range roles {
-		acl.Allow(dash.PermissionAll, r)
-		acl.Allow(r, r)
+	// Each permission has a role of the same name; the role "all" has them all.
+	for _, permission := range dash.Permissions() {
+		acl.Allow(dash.PermissionAll, permission)
+		acl.Allow(permission, permission)
 	}
 }

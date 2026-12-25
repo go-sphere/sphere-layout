@@ -305,6 +305,11 @@ make build GO_TAGS=embed_dash     # embed it in the binary, served at /dash/
 Without the tag the binary serves the single page in `assets/dash/index.html`. `make deploy` embeds the dashboard when it has been built, and
 `make build/docker` takes `GO_TAGS` as well.
 
+Login and refresh tell the dashboard what the user may do. Add a new permission to
+`Permissions` in `internal/service/dash/service.go`, and to `Permission` in the
+dashboard's `acl.ts`. Browsers keep the files under `/dash/assets/` for good, since
+Vite gives them a new name when they change; other files there are not cached.
+
 ## Replaceable Defaults
 
 The template uses Ent, httpx handlers on the stdx (net/http) engine, Silk (a lightweight alternative to Wire), Swagger, and TypeScript generation because they provide a complete default path. Replacing one part should not require replacing Sphere itself.
