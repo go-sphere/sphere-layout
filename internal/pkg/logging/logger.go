@@ -24,7 +24,7 @@ func New(conf zapx.Config) (log.Backend, func() error) {
 	buffer := logbuffer.New(logBufferCapacity, log.WithMinLevel(bufferMinLevel(conf.Level)))
 	backend := log.NewMultiBackend(zapBackend, buffer)
 	log.InitWithBackends(backend)
-	slog.SetDefault(zapBackend.SlogLogger())
+	slog.SetDefault(slog.New(log.NewSlogHandler(backend)))
 	return backend, sync.OnceValue(func() error {
 		return errors.Join(backend.Sync(), zapBackend.Close())
 	})

@@ -32,9 +32,10 @@ func TestNewInstallsBufferAndCloseIsIdempotent(t *testing.T) {
 	}
 
 	log.Info("captured")
-	entries, _ := buf.History(0, 1, log.LevelDebug)
-	if len(entries) != 1 || entries[0].Message != "captured" {
-		t.Fatalf("buffer entries = %+v, want captured log", entries)
+	slog.Info("captured from slog")
+	entries, _ := buf.History(0, 2, log.LevelDebug)
+	if len(entries) != 2 || entries[0].Message != "captured" || entries[1].Message != "captured from slog" {
+		t.Fatalf("buffer entries = %+v, want both captured logs", entries)
 	}
 
 	if err := closer(); err != nil {
