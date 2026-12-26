@@ -380,3 +380,7 @@ credentials, set them before the first run:
 The seed runs only while no admin exists, so changing `seed_user` later does not
 modify an existing account. Change the seeded password before exposing the
 dashboard outside local development.
+
+## License
+
+**sphere-layout** is released under the MIT license. [See LICENSE](LICENSE) for details.
