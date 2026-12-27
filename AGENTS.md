@@ -52,7 +52,9 @@ The dashboard session lives in two places that are not interchangeable: the
 server-minted `auth_token` cookie (HttpOnly, `SameSite=Lax`, Secure behind TLS)
 and whatever the client keeps for itself (the embedded dash page holds tokens in
 memory only). Browser requests that cannot set headers — page loads, `<img>`,
-EventSource — authenticate with the cookie through the auth middleware. Four
+EventSource — authenticate with the cookie through the auth middleware, which
+reads it for GET only: with other methods it would let a page on another
+subdomain act for the admin. So a GET must not change anything. Four
 consequences worth knowing before touching auth code:
 
 - **Only the server can delete the cookie.** `document.cookie` cannot overwrite
@@ -62,9 +64,11 @@ consequences worth knowing before touching auth code:
 - **Let the logout response land before navigating.** A navigation aborts
   in-flight requests, and the aborted response's `Set-Cookie` is lost — the
   session survives the logout that was supposed to end it.
-- **The access token cannot be revoked early.** It is a stateless JWT, so
-  revoking the session row only stops the next refresh; deleting the cookie is
-  what makes logout take effect.
+- **The access token ends with its session.** `Service.Authenticate` checks the
+  session row and reads the admin's roles on every request, so revoking the row
+  is enough to lock a device out. Keep it as the parser of the auth middleware:
+  with the bare `JwtAuth` a token works until it expires. A stream that is
+  already open is not checked again.
 - **Do not derive the login state from a second source.** If a page gate trusts
   the cookie while the client trusts `localStorage`, the two disagree as soon as
   one of them is cleared, and the gate can bounce the login page straight back
