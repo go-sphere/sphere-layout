@@ -10,9 +10,8 @@ require (
 	github.com/go-sphere/confstore v0.1.0-rc.1
 	github.com/go-sphere/entc-extensions v0.1.0-rc.1
 	github.com/go-sphere/errors v0.1.0-rc.1
-	github.com/go-sphere/httpx v0.1.0-rc.1
-	github.com/go-sphere/httpx/stdx v0.1.0-rc.1
-	github.com/go-sphere/sphere v0.1.0-rc.1
+	github.com/go-sphere/httpx v0.1.0-rc.2
+	github.com/go-sphere/sphere v0.1.0-rc.2
 	github.com/go-sql-driver/mysql v1.10.1
 	github.com/go-viper/mapstructure/v2 v2.5.0
 	github.com/google/uuid v1.6.0

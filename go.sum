@@ -89,12 +89,10 @@ github.com/go-sphere/entc-extensions v0.1.0-rc.1 h1:HU+mZaSphP+1X6mVOhJ0ncYXHX0N
 github.com/go-sphere/entc-extensions v0.1.0-rc.1/go.mod h1:6jFeHsO8nLVSnAhw9Vnewefrwjr9afmGo1Q/xwLJ01k=
 github.com/go-sphere/errors v0.1.0-rc.1 h1:LH8HUTBJHAoHzZcX8soq6PydWeb2brouSFbTqiFrpEE=
 github.com/go-sphere/errors v0.1.0-rc.1/go.mod h1:pTKsyvrxDH8Rpy0r18D4/PodZH3FRoNGyRqA8Z+6ZOQ=
-github.com/go-sphere/httpx v0.1.0-rc.1 h1:C2uBpVpJIwiJnWNBK05ZnOolR546cSV37ULtOP8ozmM=
-github.com/go-sphere/httpx v0.1.0-rc.1/go.mod h1:Ax1OSjws2m1bP44KFObMzPrroThH+a/8N6ACU5a2rYg=
-github.com/go-sphere/httpx/stdx v0.1.0-rc.1 h1:e9hA9CY+oIf1UMxOq4oi8OBLbdYnkxzYHW3A1pXXU20=
-github.com/go-sphere/httpx/stdx v0.1.0-rc.1/go.mod h1:nlhQJaENO63CudIA51ltlI9p8D7DuO9B9oNMv3qM8iM=
-github.com/go-sphere/sphere v0.1.0-rc.1 h1:BsgUXAUuz6ukFtd4eXsVrFnLy9P1/pN3nCQaDs1lN60=
-github.com/go-sphere/sphere v0.1.0-rc.1/go.mod h1:baZ1h8vBikxAVFrok+38Q4XK2xBJMZaLqNWVarhdD7M=
+github.com/go-sphere/httpx v0.1.0-rc.2 h1:vd1Egm8b9WN7i20p9q84cAxzKtBA27UgJIknzM16UvE=
+github.com/go-sphere/httpx v0.1.0-rc.2/go.mod h1:iQQ0Yv05nAr1mmgrbxFnY4c9UP/iD/uhSRbxildrF34=
+github.com/go-sphere/sphere v0.1.0-rc.2 h1:Ets5HsXeEU0IBC9ta5gx5LaIgb+d5Wc4wutQ5ZwbN/A=
+github.com/go-sphere/sphere v0.1.0-rc.2/go.mod h1:Xxmm4d6wCGOGFuoIctY16/P92qg1rrwLoosv9AyZt7c=
 github.com/go-sql-driver/mysql v1.10.1 h1:arlSnNLq6a5yxGxV7qg9lF4j0C+KwD6NbQyKr9QL6ME=
 github.com/go-sql-driver/mysql v1.10.1/go.mod h1:M+cqaI7+xxXGG9swrdeUIoPG3Y3KCkF0pZej+SK+nWk=
 github.com/go-test/deep v1.0.3 h1:ZrJSEWsXzPOxaZnFteGEfooLba+ju3FYIbOrS+rQd68=
