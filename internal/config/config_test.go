@@ -177,3 +177,18 @@ func TestNewConfigValidatesOps(t *testing.T) {
 		t.Fatalf("NewConfig() error = %v, want an ops drain_seconds error", err)
 	}
 }
+
+func TestNewConfigExpandsEnvironmentVariables(t *testing.T) {
+	path := writeConfig(t, `{"dash":{"auth_jwt":"auth-secret","refresh_jwt":"refresh-secret"},"api":{"jwt":"${TEST_API_JWT}"}}`)
+	if _, err := NewConfig(path); err == nil || !strings.Contains(err.Error(), "TEST_API_JWT") {
+		t.Fatalf("NewConfig() error = %v, want one that names the unset variable", err)
+	}
+	t.Setenv("TEST_API_JWT", "from-env")
+	config, err := NewConfig(path)
+	if err != nil {
+		t.Fatalf("NewConfig() error = %v", err)
+	}
+	if got, want := config.API.JWT, "from-env"; got != want {
+		t.Errorf("API.JWT = %q, want %q", got, want)
+	}
+}
