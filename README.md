@@ -240,8 +240,11 @@ Changes in the sphere v0.1.0 sync:
   requests with just the cookie gets 401 and must send the `Authorization` header.
 - With `auto_migrate_drop` off, SQLite keeps removed columns and indexes also when
   a migration has to rebuild the table; before, a renamed field lost its data.
-  A kept `NOT NULL` column without a default becomes nullable. Merge
+  A kept `NOT NULL` column without a default becomes nullable then. Merge
   `internal/pkg/database/client/client.go`.
+- To remove a required field, make it `Optional()` first and release that, then
+  remove it. Otherwise its `NOT NULL` column stays, on SQLite and on MySQL, and
+  every later insert fails.
 - A request can take an uploaded file: see File Uploads. `buf.gen.yaml` needs
   `internal/pkg/formfile` and `proto/upload/v1/file.proto`, and both
   protoc-gen-sphere and -binding v0.1.0-rc.2.
