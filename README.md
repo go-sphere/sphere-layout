@@ -158,6 +158,28 @@ and a negative value disables the limit.
   sets the header: a client that reaches the server directly otherwise chooses
   the ID that appears in the logs.
 
+## File Uploads
+
+- A small file that belongs to a request, such as an import: give the request a
+  field of type `upload.v1.File` bound to `FORM`. The service gets the name, the
+  declared type and the content; `internal/pkg/formfile` reads them.
+
+  ```protobuf
+  import "upload/v1/file.proto";
+
+  message ImportUsersRequest {
+    option (sphere.binding.default_location) = BINDING_LOCATION_FORM;
+    upload.v1.File file = 1 [(buf.validate.field).required = true];
+    bool dry_run = 2;
+  }
+  ```
+
+  The file is held in memory and counts against `max_body_bytes`, 4 MiB by
+  default. To read another type from the form, add a message and a function like
+  `formfile.Bind`, and name them in a `field_binder` of `buf.gen.yaml`.
+- Anything larger, or to be kept: `StorageService.UploadToken` authorizes the
+  client to upload straight to the storage.
+
 ## Readiness Probe
 
 Optional, and off by default. Setting `ops.address` in `config.json` (for
@@ -220,6 +242,9 @@ Changes in the sphere v0.1.0 sync:
   a migration has to rebuild the table; before, a renamed field lost its data.
   A kept `NOT NULL` column without a default becomes nullable. Merge
   `internal/pkg/database/client/client.go`.
+- A request can take an uploaded file: see File Uploads. `buf.gen.yaml` needs
+  `internal/pkg/formfile` and `proto/upload/v1/file.proto`, and both
+  protoc-gen-sphere and -binding v0.1.0-rc.2.
 - String values in `config.json` can name environment variables: `"${API_JWT}"`.
   A variable that is not set is an error at startup, and so is a `${NAME}` you
   meant literally. Merge `internal/config/config.go`.

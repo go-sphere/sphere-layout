@@ -25,3 +25,5 @@ plugins:
     opt:
       - paths=source_relative
       - swagger_auth_header=// @Security ApiKeyAuth
+      # Reads the FORM fields of type upload.v1.File from an uploaded file.
+      - field_binder=upload.v1.File=github.com/go-sphere/sphere-layout/internal/pkg/formfile;Bind=file

@@ -1,0 +1,16 @@
+syntax = "proto3";
+
+package upload.v1;
+
+// File is an uploaded file. A request field of this type bound to FORM is read
+// by internal/pkg/formfile, which buf.gen.yaml names as its field_binder.
+//
+// Keep services out of this package: their generated handlers would import
+// formfile, which imports this package.
+message File {
+  // The name of the file on the client.
+  string filename = 1;
+  // The type the client declares. Do not trust it.
+  string content_type = 2;
+  bytes content = 3;
+}

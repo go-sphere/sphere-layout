@@ -40,6 +40,7 @@
       "internal/pkg/database/.gitignore",
       "internal/pkg/database/README.md",
       "internal/pkg/database/client/**",
+      "internal/pkg/formfile/**",
       "internal/pkg/httpsrv/**",
       "internal/pkg/logging/**",
       "internal/pkg/render/.gitignore",
@@ -47,6 +48,7 @@
       "internal/pkg/render/errors_test.go",
       "internal/pkg/render/render.go",
       "internal/pkg/scache/**",
+      "proto/upload/v1/file.proto",
       "scripts/**"
     ],
     "mixed": [
