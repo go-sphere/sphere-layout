@@ -41,6 +41,7 @@ Sphere build tool. Usage: make [target]
   build                Build a binary for the current platform
   build/all            Build binaries for configured platforms
   build/docker         Build a Docker image
+  build/docker-prebuilt Build a Docker image from a binary cross-compiled on the host
   build/multi-docker   Build and push multi-arch Docker images
   deploy               Run the project deploy script
   clean                Remove generated code and build artifacts
@@ -59,7 +60,7 @@ The template should remain usable with standard commands as well. `make` is a co
 ├── cmd                 # Application and developer-tool entry points
 │   ├── app             # Main application
 │   └── tools           # Project-local generators and utilities
-├── devops              # Deployment scripts and infrastructure examples
+├── devops              # Deployment scripts
 ├── internal            # Private application code
 │   ├── biz             # Business logic and use cases
 │   ├── config          # Configuration loading and generated examples
@@ -69,7 +70,7 @@ The template should remain usable with standard commands as well. `make` is a co
 │   ├── server          # HTTP, docs, bot, and other transport wiring
 │   └── service         # Implementations of generated service interfaces
 ├── proto               # Protobuf source files and API contracts
-├── scripts             # Helper scripts, including client generation helpers
+├── scripts             # Shared make targets (scripts/make) and code generation checks
 └── swagger             # Generated Swagger/OpenAPI documentation
 ```
 
@@ -198,6 +199,21 @@ capped. Keep the address off the public network: the probes are unauthenticated.
 Readiness reports the listeners only; it does not check the database.
 
 ## Upgrade Notes
+
+Makefile:
+
+- The targets that all layouts share moved to `scripts/make/*.mk`; the `Makefile`
+  includes them and keeps the targets that depend on the project. Names and
+  behavior of the targets are the same. When you merge this, keep your own targets
+  in the `Makefile`, and set changed variables above its include lines.
+
+Deployment scripts:
+
+- `devops/deploy/deploy.sh` is now `devops/deploy/systemd/deploy.sh`, beside two
+  modes that use Docker Compose; see [Deployment](#deployment). `make deploy` still
+  uses systemd.
+- `devops/mariadb` and `devops/loki` are gone. Their Compose files are in the
+  documentation: <https://go-sphere.github.io/docs/guides/compose-examples/>.
 
 Dependency injection migration:
 
@@ -368,7 +384,7 @@ The dashboard generates its API client itself. After a change of the proto files
 `SPHERE_SWAGGER` names the `swagger/dash/Dash_swagger.json` of this project.
 
 Without the tag the binary serves the single page in `assets/dash/index.html`. `make deploy` embeds the dashboard when it has been built, and
-`make build/docker` takes `GO_TAGS` as well.
+`make build/docker` and `make build/docker-prebuilt` take `GO_TAGS` as well.
 
 Every management service has a permission of its own, and `Roles` in
 `internal/service/dash/service.go` says which role grants which: `all` and `admin` grant
@@ -382,6 +398,49 @@ only a login. Changing one's password needs the current one and ends all other s
 
 Browsers keep the files under `/dash/assets/` for good, since
 Vite gives them a new name when they change; other files there are not cached.
+
+## Deployment
+
+`make deploy` builds on this machine, uploads over SSH and starts the new version.
+`devops/deploy` has one directory for each way to run it. They do not depend on each
+other: delete those you do not use.
+
+| `DEPLOY_MODE` | What it does | The server needs |
+|---|---|---|
+| `systemd` (default) | Uploads the binary and runs it as a systemd user service | sudo once, for `install` |
+| `compose-binary` | Uploads the binary and runs it with Docker Compose, mounted into `distroless/static` | Docker Compose, and a login user that may run `docker` |
+| `compose-image` | Builds an image, sends it with `docker save` and runs it with Docker Compose; no registry | The same |
+
+```shell
+export REMOTE_HOST=my-server REMOTE_ARCH=amd64
+./devops/deploy/compose-image/deploy.sh install   # once; then put config.json in ~/sphere
+make deploy DEPLOY_MODE=compose-image
+```
+
+`deploy.sh` also has `start`, `stop`, `restart` and `status`. The files live in
+`~/PROJECT_NAME` on the server, `~/sphere` by default. For another `PROJECT_NAME` with
+`systemd`, rename `sphere.service` and change the paths in it.
+
+- **Roll back:** point the link `app` there at an older `app-*` file, by its bare name,
+  then run `systemctl --user restart sphere.service` or
+  `docker compose up -d --force-recreate`. With `compose-image`, set `APP_IMAGE` in
+  `.env` to an older tag and run `docker compose up -d`.
+- **Change the mode:** stop the old service first, with
+  `systemctl --user disable --now sphere.service` or `docker compose down`, then run
+  `install` of the new one.
+- **Network:** the containers use the network of the host, so the addresses in
+  `config.json` mean the same in every mode.
+
+To publish an image instead, there are two ways to build it:
+
+- `make build/docker` does everything in the container, code generation included.
+  It needs only Docker, and is slow.
+- `make build/docker-prebuilt` cross-compiles on this machine and copies the
+  binary into the image. It uses the generated code as it is, so run
+  `make gen/all` first. `DOCKER_ARCH=amd64` selects another architecture.
+
+Compose files for MariaDB and for Loki with Grafana are at
+<https://go-sphere.github.io/docs/guides/compose-examples/>.
 
 ## Replaceable Defaults
 
