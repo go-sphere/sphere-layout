@@ -8,6 +8,7 @@ import (
 	"github.com/go-sphere/sphere-layout/internal/pkg/auth"
 	"github.com/go-sphere/sphere-layout/internal/pkg/database/ent"
 	"github.com/go-sphere/sphere-layout/internal/pkg/database/ent/user"
+	"github.com/go-sphere/sphere-layout/internal/pkg/password"
 	"github.com/go-sphere/sphere/utils/secure"
 )
 
@@ -18,13 +19,18 @@ func (s *Service) RegisterWithPassword(ctx context.Context, request *apiv1.Regis
 	if utf8.RuneCountInString(username) < 3 || len(username) > 64 {
 		return nil, apiv1.AuthError_AUTH_ERROR_INVALID_USERNAME
 	}
-	password, err := secure.CryptPassword(request.Password)
+	release, err := password.Acquire(ctx)
+	if err != nil {
+		return nil, err
+	}
+	defer release()
+	hashed, err := secure.CryptPassword(request.Password)
 	if err != nil {
 		return nil, err
 	}
 	registered, err := s.db.User.Create().
 		SetUsername(username).
-		SetPassword(password).
+		SetPassword(hashed).
 		Save(ctx)
 	if err != nil {
 		if ent.IsConstraintError(err) {
@@ -40,15 +46,22 @@ func (s *Service) RegisterWithPassword(ctx context.Context, request *apiv1.Regis
 }
 
 func (s *Service) LoginWithPassword(ctx context.Context, request *apiv1.LoginWithPasswordRequest) (*apiv1.LoginWithPasswordResponse, error) {
+	release, err := password.Acquire(ctx)
+	if err != nil {
+		return nil, err
+	}
+	defer release()
 	username := auth.NormalizeUsername(request.Username)
 	registered, err := s.db.User.Query().Where(user.UsernameEQ(username)).Only(ctx)
 	if ent.IsNotFound(err) {
+		// As slow as a wrong password, so it does not tell who has an account.
+		password.Match(request.Password, "")
 		return nil, apiv1.AuthError_AUTH_ERROR_INVALID_CREDENTIALS
 	}
 	if err != nil {
 		return nil, err
 	}
-	if !secure.IsPasswordMatch(request.Password, registered.Password) {
+	if !password.Match(request.Password, registered.Password) {
 		return nil, apiv1.AuthError_AUTH_ERROR_INVALID_CREDENTIALS
 	}
 	token, err := s.issueUserToken(ctx, registered)

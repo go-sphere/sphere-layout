@@ -43,6 +43,7 @@
       "internal/pkg/formfile/**",
       "internal/pkg/httpsrv/**",
       "internal/pkg/logging/**",
+      "internal/pkg/password/**",
       "internal/pkg/render/.gitignore",
       "internal/pkg/render/errors.go",
       "internal/pkg/render/errors_test.go",

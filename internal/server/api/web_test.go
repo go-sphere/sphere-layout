@@ -18,6 +18,7 @@ import (
 	"github.com/go-sphere/sphere-layout/internal/pkg/database/ent"
 	"github.com/go-sphere/sphere-layout/internal/pkg/database/ent/user"
 	"github.com/go-sphere/sphere-layout/internal/pkg/httpsrv"
+	"github.com/go-sphere/sphere-layout/internal/pkg/password"
 	serviceapi "github.com/go-sphere/sphere-layout/internal/service/api"
 	"github.com/go-sphere/sphere/cache/memory"
 	spherefile "github.com/go-sphere/sphere/server/service/file"
@@ -205,6 +206,35 @@ func TestOversizedBodyIsRejectedWith413(t *testing.T) {
 	}
 	if response.StatusCode != http.StatusRequestEntityTooLarge {
 		t.Fatalf("status = %d, want %d, body=%s", response.StatusCode, http.StatusRequestEntityTooLarge, raw)
+	}
+}
+
+// occupyPasswordSlots takes every slot of the password package until the test ends.
+func occupyPasswordSlots(t *testing.T) {
+	t.Helper()
+	for {
+		ctx, cancel := context.WithTimeout(t.Context(), 10*time.Millisecond)
+		release, err := password.Acquire(ctx)
+		cancel()
+		if err != nil {
+			return
+		}
+		t.Cleanup(release)
+	}
+}
+
+func TestPasswordEndpointsRefuseWhenBusy(t *testing.T) {
+	baseURL, _ := startAPITestServer(t)
+	occupyPasswordSlots(t)
+
+	for _, path := range []string{"/api/auth/register", "/api/auth/login"} {
+		status, body := apiJSONRequest(t, http.MethodPost, baseURL+path, map[string]string{
+			"username": "alice",
+			"password": "correct-horse-battery-staple",
+		}, "")
+		if status != http.StatusServiceUnavailable {
+			t.Errorf("POST %s status = %d, want 503, body=%s", path, status, body)
+		}
 	}
 }
 

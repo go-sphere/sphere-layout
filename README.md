@@ -251,6 +251,11 @@ Changes in the sphere v0.1.0 sync:
 - String values in `config.json` can name environment variables: `"${API_JWT}"`.
   A variable that is not set is an error at startup, and so is a `${NAME}` you
   meant literally. Merge `internal/config/config.go`.
+- Password logins and registrations share a limit: together they hash on at most
+  half of the cores. A request that finds no free slot within a second gets 503,
+  so logins from many addresses cannot stall the other endpoints. A login with an
+  unknown name now takes as long as one with a wrong password. Merge
+  `internal/pkg/password` and the `auth.go` of both services.
 
 Changes in the sphere v0.0.7 sync:
 

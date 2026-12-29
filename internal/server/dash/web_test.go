@@ -27,6 +27,7 @@ import (
 	"github.com/go-sphere/sphere-layout/internal/pkg/database/client"
 	"github.com/go-sphere/sphere-layout/internal/pkg/database/ent"
 	"github.com/go-sphere/sphere-layout/internal/pkg/database/ent/adminsession"
+	"github.com/go-sphere/sphere-layout/internal/pkg/password"
 	servicedash "github.com/go-sphere/sphere-layout/internal/service/dash"
 	"github.com/go-sphere/sphere/cache/memory"
 	"github.com/go-sphere/sphere/log"
@@ -988,6 +989,38 @@ func (n *noopStorage) DeleteFile(_ context.Context, _ string) error { return nil
 func (n *noopStorage) MoveFile(_ context.Context, _, _ string, _ bool) error { return nil }
 
 func (n *noopStorage) CopyFile(_ context.Context, _, _ string, _ bool) error { return nil }
+
+// occupyPasswordSlots takes every slot of the password package until the test ends.
+func occupyPasswordSlots(t *testing.T) {
+	t.Helper()
+	for {
+		ctx, cancel := context.WithTimeout(t.Context(), 10*time.Millisecond)
+		release, err := password.Acquire(ctx)
+		cancel()
+		if err != nil {
+			return
+		}
+		t.Cleanup(release)
+	}
+}
+
+// TestLoginIsRefusedWhenPasswordChecksAreBusy covers a known and an unknown
+// name: a difference would tell which accounts exist.
+func TestLoginIsRefusedWhenPasswordChecksAreBusy(t *testing.T) {
+	baseURL, cleanup := setupTestWeb(t)
+	defer cleanup()
+	occupyPasswordSlots(t)
+
+	for _, username := range []string{testAdminUsername, "nobody"} {
+		status, body := doJSONRequest(t, http.MethodPost, baseURL+"/api/auth/login", map[string]string{
+			"username": username,
+			"password": testAdminPassword,
+		}, nil)
+		if status != http.StatusServiceUnavailable {
+			t.Errorf("login %q status = %d, want 503, body=%s", username, status, body)
+		}
+	}
+}
 
 func TestWebValidationPaginationRateLimitAndExpiredSession(t *testing.T) {
 	t.Run("create and update admin validation rejects invalid password and whitespace username", func(t *testing.T) {
